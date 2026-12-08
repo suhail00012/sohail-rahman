@@ -1,17 +1,21 @@
 import React from 'react';
 import {
   Download,
+  Lock,
   Moon,
   PlusSquare,
   Settings,
+  ShieldCheck,
   ShoppingBag,
   Sun,
+  User,
 } from 'lucide-react';
 import { formatINR } from '../config/brand';
-import { StoreSettings } from '../types/store';
+import { AuthSession, StoreSettings } from '../types/store';
 
 interface HeaderProps {
   settings: StoreSettings;
+  session: AuthSession | null;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   cartCount: number;
@@ -21,10 +25,12 @@ interface HeaderProps {
   onOpenDownloads: () => void;
   onOpenAdmin: () => void;
   onOpenSettings: () => void;
+  onOpenAuth: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   settings,
+  session,
   theme,
   onToggleTheme,
   cartCount,
@@ -34,8 +40,11 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenDownloads,
   onOpenAdmin,
   onOpenSettings,
+  onOpenAuth,
 }) => {
   const hasRazorpayKey = Boolean(settings.razorpayKeyId.trim());
+  const isAdmin = session?.role === 'admin';
+  const shortUserName = session?.name.split(' ')[0] || 'Account';
 
   return (
     <header className="site-header">
@@ -77,33 +86,47 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
 
         <div className="header-actions">
-          <button
-            type="button"
-            className="btn-ghost btn-sm"
-            onClick={onOpenAdmin}
-            title="Add or manage store products"
-          >
-            <PlusSquare size={16} />
-            <span className="hide-mobile">Manage Products</span>
-          </button>
+          {isAdmin ? (
+            <>
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                onClick={onOpenAdmin}
+                title="Add or manage store products"
+              >
+                <PlusSquare size={16} />
+                <span className="hide-mobile">Manage Products</span>
+              </button>
 
-          <button
-            type="button"
-            className="btn-icon"
-            onClick={onOpenSettings}
-            title={
-              hasRazorpayKey
-                ? 'Store & Razorpay Settings (Key Connected)'
-                : 'Store & Razorpay Settings (Demo Mode)'
-            }
-            aria-label="Store and Razorpay Settings"
-          >
-            <Settings size={17} />
-            <span
-              className={`status-dot ${hasRazorpayKey ? 'status-dot--live' : 'status-dot--demo'}`}
-              aria-hidden="true"
-            />
-          </button>
+              <button
+                type="button"
+                className="btn-icon"
+                onClick={onOpenSettings}
+                title={
+                  hasRazorpayKey
+                    ? 'Store & Razorpay Settings (Key Connected)'
+                    : 'Store & Razorpay Settings (Demo Mode)'
+                }
+                aria-label="Store and Razorpay Settings"
+              >
+                <Settings size={17} />
+                <span
+                  className={`status-dot ${hasRazorpayKey ? 'status-dot--live' : 'status-dot--demo'}`}
+                  aria-hidden="true"
+                />
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="btn-ghost btn-sm"
+              onClick={onOpenAdmin}
+              title="Owner Admin Login required to manage products & Razorpay settings"
+            >
+              <Lock size={14} />
+              <span className="hide-mobile">Admin</span>
+            </button>
+          )}
 
           {orderCount > 0 && (
             <button
@@ -117,6 +140,21 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="pill-count">{orderCount}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            className={`btn-account ${session ? 'is-signed-in' : ''}`}
+            onClick={onOpenAuth}
+            title={session ? `Signed in as ${session.email}` : 'User or Admin Login'}
+          >
+            {isAdmin ? <ShieldCheck size={15} /> : <User size={15} />}
+            <span className="hide-mobile">{session ? shortUserName : 'Login'}</span>
+            {session && (
+              <span className={`role-badge role-badge--${session.role}`}>
+                {session.role === 'admin' ? 'Admin' : 'User'}
+              </span>
+            )}
+          </button>
 
           <button
             type="button"

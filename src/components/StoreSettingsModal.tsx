@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, RotateCcw, Save, ShieldCheck, Store, X } from 'lucide-react';
+import { KeyRound, Lock, RotateCcw, Save, ShieldCheck, Store, X } from 'lucide-react';
 import { DEFAULT_STORE_SETTINGS } from '../config/brand';
-import { StoreSettings } from '../types/store';
+import { AuthSession, StoreSettings } from '../types/store';
+import { changeAdminPassword } from '../utils/auth';
 
 interface StoreSettingsModalProps {
   isOpen: boolean;
   settings: StoreSettings;
+  session: AuthSession | null;
   onClose: () => void;
   onSaveSettings: (next: StoreSettings) => void;
 }
@@ -13,16 +15,24 @@ interface StoreSettingsModalProps {
 export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
   isOpen,
   settings,
+  session,
   onClose,
   onSaveSettings,
 }) => {
   const [form, setForm] = useState<StoreSettings>(settings);
   const [savedNotice, setSavedNotice] = useState(false);
 
+  const [currentPw, setCurrentPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [pwMsg, setPwMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
   useEffect(() => {
     if (isOpen) {
       setForm(settings);
       setSavedNotice(false);
+      setCurrentPw('');
+      setNewPw('');
+      setPwMsg(null);
     }
   }, [isOpen, settings]);
 
@@ -41,6 +51,19 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
     setTimeout(() => setSavedNotice(false), 2000);
   };
 
+  const handlePasswordUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!session || session.role !== 'admin') return;
+    const res = await changeAdminPassword(session.userId, currentPw, newPw);
+    if (!res.ok) {
+      setPwMsg({ type: 'err', text: res.error });
+      return;
+    }
+    setCurrentPw('');
+    setNewPw('');
+    setPwMsg({ type: 'ok', text: 'Admin password updated.' });
+  };
+
   const hasKey = Boolean(form.razorpayKeyId.trim());
 
   return (
@@ -57,11 +80,11 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
         </button>
 
         <div className="settings-header">
-          <span className="section-kicker">Branding &amp; Payments</span>
+          <span className="section-kicker">Owner Admin • Branding &amp; Payments</span>
           <h2>Store &amp; Razorpay Settings</h2>
           <p>
-            Customize storefront branding or connect your Razorpay Key ID to switch from Demo Test
-            Mode to live INR (₹) checkout immediately.
+            Customize storefront branding, connect your Razorpay Key ID for live INR (₹) checkout,
+            or update your Owner Admin password.
           </p>
         </div>
 
@@ -79,7 +102,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                   type="text"
                   value={form.brandName}
                   onChange={(e) => setForm({ ...form, brandName: e.target.value })}
-                  placeholder="Mukesh Kumar Studio"
+                  placeholder="Sohail Rahman Studio"
                 />
               </label>
 
@@ -89,7 +112,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                   type="text"
                   value={form.shortName}
                   onChange={(e) => setForm({ ...form, shortName: e.target.value })}
-                  placeholder="MKS"
+                  placeholder="SR"
                 />
               </label>
             </div>
@@ -163,6 +186,48 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
             </div>
           </div>
         </form>
+
+        {session?.role === 'admin' && (
+          <form className="settings-section settings-pw-box" onSubmit={handlePasswordUpdate}>
+            <div className="settings-section-title">
+              <Lock size={16} />
+              <strong>Change Owner Admin Password</strong>
+            </div>
+            <div className="form-grid-2">
+              <label className="form-field">
+                <span>Current Password</span>
+                <input
+                  type="password"
+                  value={currentPw}
+                  onChange={(e) => setCurrentPw(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="form-field">
+                <span>New Password (min 6 chars)</span>
+                <input
+                  type="password"
+                  value={newPw}
+                  onChange={(e) => setNewPw(e.target.value)}
+                  minLength={6}
+                  required
+                />
+              </label>
+            </div>
+            <div className="settings-footer">
+              {pwMsg ? (
+                <span className={pwMsg.type === 'ok' ? 'status-pill' : 'form-error'}>
+                  {pwMsg.text}
+                </span>
+              ) : (
+                <span />
+              )}
+              <button type="submit" className="btn-secondary btn-sm">
+                Update Password
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

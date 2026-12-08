@@ -7,6 +7,7 @@ import { ProductCard } from './ProductCard';
 interface CatalogSectionProps {
   products: Product[];
   cart: CartItem[];
+  isAdmin: boolean;
   selectedCategory: 'all' | ProductCategory;
   searchQuery: string;
   sortBy: SortOption;
@@ -29,6 +30,7 @@ const CATEGORIES: Array<'all' | ProductCategory> = [
 export const CatalogSection: React.FC<CatalogSectionProps> = ({
   products,
   cart,
+  isAdmin,
   selectedCategory,
   searchQuery,
   sortBy,
@@ -86,10 +88,12 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
             <p className="section-subtitle">{CATEGORY_META[selectedCategory].description}</p>
           </div>
 
-          <button type="button" className="btn-secondary btn-sm" onClick={onOpenAdmin}>
-            <Plus size={16} />
-            <span>Add / Manage Products</span>
-          </button>
+          {isAdmin && (
+            <button type="button" className="btn-secondary btn-sm" onClick={onOpenAdmin}>
+              <Plus size={16} />
+              <span>Add / Manage Products</span>
+            </button>
+          )}
         </div>
 
         <div className="catalog-toolbar">

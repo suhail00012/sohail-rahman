@@ -24,22 +24,22 @@ export interface BrandConfig {
  * inside the Store Settings panel (persisted in localStorage).
  */
 export const BRAND_CONFIG: BrandConfig = {
-  name: 'Mukesh Kumar Studio',
-  shortName: 'MKS',
-  ownerName: 'Mukesh Kumar',
+  name: 'Sohail Rahman Studio',
+  shortName: 'SR',
+  ownerName: 'Sohail Rahman',
   tagline: 'Spatial Digital Goods & Creative Engineering',
   heroBadge: '2026 Spatial Edition • Interactive 3D Storefront',
   heroTitleStart: 'Crafted 3D Systems &',
   heroTitleHighlight: 'Digital Products',
   heroDescription:
     'Production-grade UI kits, interactive WebGL courses, high-converting templates, and procedural 3D assets built for ambitious designers and engineers.',
-  supportEmail: 'hello@mukeshkumar.studio',
+  supportEmail: 'hello@sohailrahman.studio',
   currencyCode: 'INR',
   currencySymbol: '₹',
   commercialMultiplier: 2.2,
   promoCodes: {
     STUDIO20: { rate: 0.2, label: '20% Creator Discount' },
-    MUKESH15: { rate: 0.15, label: '15% Launch Offer' },
+    SOHAIL15: { rate: 0.15, label: '15% Launch Offer' },
   },
   stats: [
     { value: '14,200+', label: 'Creators & Teams' },

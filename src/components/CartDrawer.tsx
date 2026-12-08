@@ -58,7 +58,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       return;
     }
     if (!BRAND_CONFIG.promoCodes[code]) {
-      setPromoError('Invalid code. Try STUDIO20 or MUKESH15.');
+      setPromoError('Invalid code. Try STUDIO20 or SOHAIL15.');
       return;
     }
     setPromoError('');

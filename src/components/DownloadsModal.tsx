@@ -1,7 +1,7 @@
 import React from 'react';
-import { PackageCheck, X } from 'lucide-react';
+import { LogIn, LogOut, PackageCheck, ShieldCheck, User, X } from 'lucide-react';
 import { formatINR } from '../config/brand';
-import { Order } from '../types/store';
+import { AuthSession, Order } from '../types/store';
 import { downloadOrderReceiptJson } from '../utils/exportDownload';
 import { PurchasedItemCard } from './PurchasedItemCard';
 
@@ -9,16 +9,29 @@ interface DownloadsModalProps {
   isOpen: boolean;
   orders: Order[];
   brandName: string;
+  session: AuthSession | null;
   onClose: () => void;
+  onOpenAuth: () => void;
+  onLogout: () => void;
 }
 
 export const DownloadsModal: React.FC<DownloadsModalProps> = ({
   isOpen,
   orders,
   brandName,
+  session,
   onClose,
+  onOpenAuth,
+  onLogout,
 }) => {
   if (!isOpen) return null;
+
+  const visibleOrders =
+    session && session.role === 'user'
+      ? orders.filter(
+          (o) => o.customerEmail.trim().toLowerCase() === session.email.trim().toLowerCase()
+        )
+      : orders;
 
   return (
     <div
@@ -42,14 +55,56 @@ export const DownloadsModal: React.FC<DownloadsModalProps> = ({
           </p>
         </div>
 
-        {orders.length === 0 ? (
+        <div className="account-strip">
+          {session ? (
+            <>
+              <div className="account-strip-info">
+                {session.role === 'admin' ? <ShieldCheck size={16} /> : <User size={16} />}
+                <span>
+                  <strong>{session.name}</strong> ({session.email})
+                </span>
+                <span className={`role-badge role-badge--${session.role}`}>
+                  {session.role === 'admin' ? 'Admin · All Orders' : 'Account Orders'}
+                </span>
+              </div>
+              <button type="button" className="btn-chip" onClick={onLogout}>
+                <LogOut size={13} />
+                <span>Logout</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="account-strip-info">
+                <User size={16} />
+                <span>Viewing local browser orders. Sign in to view your account purchases.</span>
+              </div>
+              <button
+                type="button"
+                className="btn-chip"
+                onClick={() => {
+                  onClose();
+                  onOpenAuth();
+                }}
+              >
+                <LogIn size={13} />
+                <span>Sign In</span>
+              </button>
+            </>
+          )}
+        </div>
+
+        {visibleOrders.length === 0 ? (
           <div className="empty-catalog">
             <PackageCheck size={32} />
-            <p>No completed orders yet. Complete a checkout to unlock instant downloads here.</p>
+            <p>
+              {session?.role === 'user'
+                ? `No orders found for ${session.email} yet. Purchases made with your account email appear here.`
+                : 'No completed orders yet. Complete a checkout to unlock instant downloads here.'}
+            </p>
           </div>
         ) : (
           <div className="orders-stack">
-            {orders.map((order) => (
+            {visibleOrders.map((order) => (
               <div key={order.orderId} className="order-group-card">
                 <div className="order-group-head">
                   <div>
@@ -60,7 +115,8 @@ export const DownloadsModal: React.FC<DownloadsModalProps> = ({
                         month: 'short',
                         year: 'numeric',
                       })}{' '}
-                      · {order.paymentMethod === 'razorpay' ? 'Razorpay' : 'Demo Checkout'}
+                      · {order.customerEmail} ·{' '}
+                      {order.paymentMethod === 'razorpay' ? 'Razorpay' : 'Demo Checkout'}
                     </span>
                   </div>
                   <div className="order-group-actions">

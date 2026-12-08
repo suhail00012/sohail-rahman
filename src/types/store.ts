@@ -18,6 +18,26 @@ export type LightingPreset = 'studio' | 'cyber' | 'sunset';
 
 export type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'rating';
 
+export type UserRole = 'user' | 'admin';
+
+export interface StoredAccount {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  salt: string;
+  passwordHash: string;
+  createdAt: string;
+}
+
+export interface AuthSession {
+  userId: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  loggedInAt: string;
+}
+
 export interface ProductColors {
   primary: string;
   secondary: string;

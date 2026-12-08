@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminProductsModal } from './components/AdminProductsModal';
+import { AuthModal, AuthTab } from './components/AuthModal';
 import { CartDrawer } from './components/CartDrawer';
 import { CatalogSection } from './components/CatalogSection';
 import { CheckoutModal } from './components/CheckoutModal';
@@ -9,10 +10,11 @@ import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { ProductModal } from './components/ProductModal';
 import { StoreSettingsModal } from './components/StoreSettingsModal';
-import { SpatialBackdropCanvas } from './three/SpatialBackdropCanvas';
 import { DEFAULT_STORE_SETTINGS, getLicensePrice } from './config/brand';
 import { DEFAULT_PRODUCTS } from './data/products';
+import { SpatialBackdropCanvas } from './three/SpatialBackdropCanvas';
 import {
+  AuthSession,
   CartItem,
   LicenseTier,
   Order,
@@ -21,10 +23,11 @@ import {
   SortOption,
   StoreSettings,
 } from './types/store';
+import { getSession, logoutSession } from './utils/auth';
 
 const STORAGE_KEYS = {
   products: 'mks_products_v1',
-  catalogSeededV2: 'mks_catalog_v2_seeded',
+  catalogSeededV3: 'mks_catalog_v3_seeded',
   settings: 'mks_settings_v1',
   cart: 'mks_cart_v1',
   orders: 'mks_orders_v1',
@@ -41,11 +44,41 @@ function readStorage<T>(key: string, fallback: T): T {
   }
 }
 
+function loadInitialSettings(): StoreSettings {
+  const saved = readStorage<StoreSettings | null>(STORAGE_KEYS.settings, null);
+  if (!saved) return DEFAULT_STORE_SETTINGS;
+
+  const isLegacyBrand =
+    saved.brandName === 'Mukesh Kumar Studio' ||
+    saved.brandName.includes('Mukesh') ||
+    saved.shortName === 'MKS' ||
+    saved.supportEmail === 'hello@mukeshkumar.studio' ||
+    saved.tagline?.includes('Mukesh');
+
+  if (!isLegacyBrand) return saved;
+
+  return {
+    ...saved,
+    brandName:
+      saved.brandName === 'Mukesh Kumar Studio' || saved.brandName.includes('Mukesh')
+        ? DEFAULT_STORE_SETTINGS.brandName
+        : saved.brandName,
+    shortName: saved.shortName === 'MKS' ? DEFAULT_STORE_SETTINGS.shortName : saved.shortName,
+    tagline: saved.tagline?.includes('Mukesh')
+      ? DEFAULT_STORE_SETTINGS.tagline
+      : saved.tagline,
+    supportEmail:
+      saved.supportEmail === 'hello@mukeshkumar.studio'
+        ? DEFAULT_STORE_SETTINGS.supportEmail
+        : saved.supportEmail,
+  };
+}
+
 function loadInitialProducts(): Product[] {
   const saved = readStorage<Product[] | null>(STORAGE_KEYS.products, null);
   if (!saved) {
     try {
-      localStorage.setItem(STORAGE_KEYS.catalogSeededV2, '1');
+      localStorage.setItem(STORAGE_KEYS.catalogSeededV3, '1');
     } catch {
       // ignore
     }
@@ -63,8 +96,8 @@ function loadInitialProducts(): Product[] {
     };
   });
 
-  const seededV2 = localStorage.getItem(STORAGE_KEYS.catalogSeededV2) === '1';
-  if (!seededV2) {
+  const seededV3 = localStorage.getItem(STORAGE_KEYS.catalogSeededV3) === '1';
+  if (!seededV3) {
     const existingIds = new Set(hydrated.map((p) => p.id));
     for (const def of DEFAULT_PRODUCTS) {
       if (!existingIds.has(def.id)) {
@@ -72,7 +105,7 @@ function loadInitialProducts(): Product[] {
       }
     }
     try {
-      localStorage.setItem(STORAGE_KEYS.catalogSeededV2, '1');
+      localStorage.setItem(STORAGE_KEYS.catalogSeededV3, '1');
     } catch {
       // ignore
     }
@@ -81,20 +114,21 @@ function loadInitialProducts(): Product[] {
   return hydrated;
 }
 
+type PendingAdminTarget = 'products' | 'settings' | null;
+
 export function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     readStorage<'dark' | 'light'>(STORAGE_KEYS.theme, 'dark')
   );
   const [products, setProducts] = useState<Product[]>(loadInitialProducts);
-  const [settings, setSettings] = useState<StoreSettings>(() =>
-    readStorage<StoreSettings>(STORAGE_KEYS.settings, DEFAULT_STORE_SETTINGS)
-  );
+  const [settings, setSettings] = useState<StoreSettings>(loadInitialSettings);
   const [cart, setCart] = useState<CartItem[]>(() =>
     readStorage<CartItem[]>(STORAGE_KEYS.cart, [])
   );
   const [orders, setOrders] = useState<Order[]>(() =>
     readStorage<Order[]>(STORAGE_KEYS.orders, [])
   );
+  const [session, setSession] = useState<AuthSession | null>(() => getSession());
 
   const [selectedCategory, setSelectedCategory] = useState<'all' | ProductCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -107,6 +141,10 @@ export function App() {
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isDownloadsOpen, setIsDownloadsOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [authInitialTab, setAuthInitialTab] = useState<AuthTab>('user-login');
+  const [authHint, setAuthHint] = useState<string>('');
+  const [pendingAdminTarget, setPendingAdminTarget] = useState<PendingAdminTarget>(null);
   const [toast, setToast] = useState<string>('');
 
   const showToast = useCallback((msg: string) => {
@@ -145,6 +183,8 @@ export function App() {
     localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(orders));
   }, [orders]);
 
+  const isAdmin = session?.role === 'admin';
+
   const cartTotal = useMemo(() => {
     return cart.reduce((sum, item) => {
       const p = products.find((prod) => prod.id === item.productId);
@@ -152,6 +192,56 @@ export function App() {
       return sum + getLicensePrice(p.price, item.license);
     }, 0);
   }, [cart, products]);
+
+  const openProtectedAdmin = (target: 'products' | 'settings') => {
+    if (session?.role === 'admin') {
+      if (target === 'products') setIsAdminOpen(true);
+      else setIsSettingsOpen(true);
+      return;
+    }
+    setPendingAdminTarget(target);
+    setAuthInitialTab('admin');
+    setAuthHint(
+      target === 'products'
+        ? 'Sign in as Owner Admin to add, edit, or delete store products.'
+        : 'Sign in as Owner Admin to configure branding and Razorpay keys.'
+    );
+    setIsAuthOpen(true);
+  };
+
+  const openAccountModal = () => {
+    setPendingAdminTarget(null);
+    setAuthInitialTab('user-login');
+    setAuthHint('');
+    setIsAuthOpen(true);
+  };
+
+  const handleAuthSuccess = (nextSession: AuthSession) => {
+    setSession(nextSession);
+    setIsAuthOpen(false);
+    setAuthHint('');
+    showToast(
+      nextSession.role === 'admin'
+        ? `Signed in as Owner Admin (${nextSession.name})`
+        : `Welcome, ${nextSession.name}!`
+    );
+
+    if (nextSession.role === 'admin' && pendingAdminTarget) {
+      if (pendingAdminTarget === 'products') setIsAdminOpen(true);
+      if (pendingAdminTarget === 'settings') setIsSettingsOpen(true);
+    }
+    setPendingAdminTarget(null);
+  };
+
+  const handleLogout = () => {
+    logoutSession();
+    setSession(null);
+    setIsAdminOpen(false);
+    setIsSettingsOpen(false);
+    setIsAuthOpen(false);
+    setPendingAdminTarget(null);
+    showToast('Signed out');
+  };
 
   const handleAddToCart = (product: Product, license: LicenseTier = 'personal') => {
     setCart((prev) => {
@@ -192,6 +282,7 @@ export function App() {
   };
 
   const handleSaveProduct = (product: Product) => {
+    if (!isAdmin) return;
     setProducts((prev) => {
       const exists = prev.some((p) => p.id === product.id);
       if (exists) {
@@ -203,6 +294,7 @@ export function App() {
   };
 
   const handleDeleteProduct = (productId: string) => {
+    if (!isAdmin) return;
     setProducts((prev) => prev.filter((p) => p.id !== productId));
     setCart((prev) => prev.filter((c) => c.productId !== productId));
     if (inspectedProduct?.id === productId) {
@@ -212,6 +304,7 @@ export function App() {
   };
 
   const handleResetDefaultProducts = () => {
+    if (!isAdmin) return;
     setProducts(DEFAULT_PRODUCTS);
     showToast('Restored default catalog');
   };
@@ -221,6 +314,7 @@ export function App() {
       <SpatialBackdropCanvas theme={theme} />
       <Header
         settings={settings}
+        session={session}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         cartCount={cart.length}
@@ -228,8 +322,9 @@ export function App() {
         orderCount={orders.length}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenDownloads={() => setIsDownloadsOpen(true)}
-        onOpenAdmin={() => setIsAdminOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenAdmin={() => openProtectedAdmin('products')}
+        onOpenSettings={() => openProtectedAdmin('settings')}
+        onOpenAuth={openAccountModal}
       />
 
       <main>
@@ -242,6 +337,7 @@ export function App() {
         <CatalogSection
           products={products}
           cart={cart}
+          isAdmin={isAdmin}
           selectedCategory={selectedCategory}
           searchQuery={searchQuery}
           sortBy={sortBy}
@@ -250,13 +346,14 @@ export function App() {
           onSortChange={setSortBy}
           onInspectProduct={(p) => setInspectedProduct(p)}
           onAddToCart={(p) => handleAddToCart(p, 'personal')}
-          onOpenAdmin={() => setIsAdminOpen(true)}
+          onOpenAdmin={() => openProtectedAdmin('products')}
         />
 
         <FeaturesFooter
           settings={settings}
-          onOpenAdmin={() => setIsAdminOpen(true)}
-          onOpenSettings={() => setIsSettingsOpen(true)}
+          isAdmin={isAdmin}
+          onOpenAdmin={() => openProtectedAdmin('products')}
+          onOpenSettings={() => openProtectedAdmin('settings')}
         />
       </main>
 
@@ -291,38 +388,68 @@ export function App() {
         products={products}
         appliedPromo={appliedPromo}
         settings={settings}
+        session={session}
         onClose={() => setIsCheckoutOpen(false)}
         onOpenSettings={() => {
           setIsCheckoutOpen(false);
-          setIsSettingsOpen(true);
+          openProtectedAdmin('settings');
+        }}
+        onOpenAuth={() => {
+          setIsCheckoutOpen(false);
+          openAccountModal();
         }}
         onCompleteOrder={handleCompleteOrder}
       />
 
-      <AdminProductsModal
-        isOpen={isAdminOpen}
-        products={products}
-        onClose={() => setIsAdminOpen(false)}
-        onSaveProduct={handleSaveProduct}
-        onDeleteProduct={handleDeleteProduct}
-        onResetDefaults={handleResetDefaultProducts}
-      />
+      {isAdmin && (
+        <AdminProductsModal
+          isOpen={isAdminOpen}
+          products={products}
+          onClose={() => setIsAdminOpen(false)}
+          onSaveProduct={handleSaveProduct}
+          onDeleteProduct={handleDeleteProduct}
+          onResetDefaults={handleResetDefaultProducts}
+        />
+      )}
 
-      <StoreSettingsModal
-        isOpen={isSettingsOpen}
-        settings={settings}
-        onClose={() => setIsSettingsOpen(false)}
-        onSaveSettings={(next) => {
-          setSettings(next);
-          showToast('Store & Razorpay settings saved');
-        }}
-      />
+      {isAdmin && (
+        <StoreSettingsModal
+          isOpen={isSettingsOpen}
+          settings={settings}
+          session={session}
+          onClose={() => setIsSettingsOpen(false)}
+          onSaveSettings={(next) => {
+            setSettings(next);
+            showToast('Store & Razorpay settings saved');
+          }}
+        />
+      )}
 
       <DownloadsModal
         isOpen={isDownloadsOpen}
         orders={orders}
         brandName={settings.brandName}
+        session={session}
         onClose={() => setIsDownloadsOpen(false)}
+        onOpenAuth={openAccountModal}
+        onLogout={handleLogout}
+      />
+
+      <AuthModal
+        isOpen={isAuthOpen}
+        initialTab={authInitialTab}
+        contextHint={authHint}
+        session={session}
+        onClose={() => {
+          setIsAuthOpen(false);
+          setPendingAdminTarget(null);
+          setAuthHint('');
+        }}
+        onAuthSuccess={handleAuthSuccess}
+        onLogout={handleLogout}
+        onOpenDownloads={() => setIsDownloadsOpen(true)}
+        onOpenAdminProducts={() => openProtectedAdmin('products')}
+        onOpenStoreSettings={() => openProtectedAdmin('settings')}
       />
 
       {toast && (

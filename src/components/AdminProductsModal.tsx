@@ -177,7 +177,7 @@ export const AdminProductsModal: React.FC<AdminProductsModalProps> = ({
       id,
       slug: existing?.slug || slugBase || id,
       title,
-      tagline: draft.tagline.trim() || 'Custom digital product from Mukesh Kumar Studio.',
+      tagline: draft.tagline.trim() || 'Custom digital product from Sohail Rahman Studio.',
       description:
         draft.description.trim() ||
         draft.tagline.trim() ||

@@ -6,6 +6,7 @@ import { useTilt3D } from '../utils/useTilt3D';
 
 interface FeaturesFooterProps {
   settings: StoreSettings;
+  isAdmin: boolean;
   onOpenAdmin: () => void;
   onOpenSettings: () => void;
 }
@@ -52,6 +53,7 @@ const FeatureTiltCard: React.FC<{
 
 export const FeaturesFooter: React.FC<FeaturesFooterProps> = ({
   settings,
+  isAdmin,
   onOpenAdmin,
   onOpenSettings,
 }) => {
@@ -88,12 +90,20 @@ export const FeaturesFooter: React.FC<FeaturesFooterProps> = ({
           <div className="footer-links">
             <a href="#showcase">3D Showcase</a>
             <a href="#catalog">Catalog</a>
-            <button type="button" onClick={onOpenAdmin}>
-              Manage Products
-            </button>
-            <button type="button" onClick={onOpenSettings}>
-              Razorpay &amp; Brand Settings
-            </button>
+            {isAdmin ? (
+              <>
+                <button type="button" onClick={onOpenAdmin}>
+                  Manage Products
+                </button>
+                <button type="button" onClick={onOpenSettings}>
+                  Razorpay &amp; Brand Settings
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={onOpenAdmin}>
+                Owner Admin Login
+              </button>
+            )}
           </div>
         </div>
 
@@ -101,7 +111,7 @@ export const FeaturesFooter: React.FC<FeaturesFooterProps> = ({
           <span>
             © {new Date().getFullYear()} {settings.brandName}. All digital rights reserved.
           </span>
-          <span>Promo codes: STUDIO20 (20% off) · MUKESH15 (15% off)</span>
+          <span>Promo codes: STUDIO20 (20% off) · SOHAIL15 (15% off)</span>
         </div>
       </footer>
     </>

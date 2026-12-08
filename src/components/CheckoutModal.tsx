@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { BRAND_CONFIG, formatINR, getLicensePrice } from '../config/brand';
-import { CartItem, Order, Product, PurchasedItem, StoreSettings } from '../types/store';
+import { AuthSession, CartItem, Order, Product, PurchasedItem, StoreSettings } from '../types/store';
 import { downloadOrderReceiptJson } from '../utils/exportDownload';
 import { openRazorpayCheckout } from '../utils/razorpay';
 import { PurchasedItemCard } from './PurchasedItemCard';
@@ -21,15 +21,17 @@ interface CheckoutModalProps {
   products: Product[];
   appliedPromo: string;
   settings: StoreSettings;
+  session: AuthSession | null;
   onClose: () => void;
   onOpenSettings: () => void;
+  onOpenAuth: () => void;
   onCompleteOrder: (order: Order) => void;
 }
 
 function generateLicenseKey(slug: string): string {
   const prefix = slug.replace(/[^a-z0-9]/gi, '').slice(0, 4).toUpperCase() || 'ITEM';
   const rand = () => Math.random().toString(36).substring(2, 6).toUpperCase();
-  return `MKS-${prefix}-${rand()}-${rand()}`;
+  return `SR-${prefix}-${rand()}-${rand()}`;
 }
 
 export const CheckoutModal: React.FC<CheckoutModalProps> = ({
@@ -38,8 +40,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   products,
   appliedPromo,
   settings,
+  session,
   onClose,
   onOpenSettings,
+  onOpenAuth,
   onCompleteOrder,
 }) => {
   const [name, setName] = useState('');
@@ -54,8 +58,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       setCompletedOrder(null);
       setFormError('');
       setProcessing(false);
+      return;
     }
-  }, [isOpen]);
+    if (session) {
+      setName((prev) => prev || session.name);
+      setEmail((prev) => prev || session.email);
+    }
+  }, [isOpen, session]);
 
   if (!isOpen) return null;
 
@@ -88,7 +97,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }));
 
     const order: Order = {
-      orderId: `MKS-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+      orderId: `SR-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
       createdAt: new Date().toISOString(),
       customerName: name.trim(),
       customerEmail: email.trim(),
@@ -197,14 +206,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <p>
                     {hasRazorpayKey
                       ? `Using Key ID ${razorpayKey.slice(0, 10)}••• • UPI, Cards & NetBanking in INR`
-                      : 'Add your Razorpay Key ID in Store Settings anytime to accept live INR payments.'}
+                      : 'Demo checkout active. Store owner can connect a Razorpay Key ID in Admin Settings.'}
                   </p>
                 </div>
               </div>
-              <button type="button" className="btn-chip" onClick={onOpenSettings}>
-                <Settings size={13} />
-                <span>{hasRazorpayKey ? 'Edit Key' : 'Connect Razorpay'}</span>
-              </button>
+              {session?.role === 'admin' && (
+                <button type="button" className="btn-chip" onClick={onOpenSettings}>
+                  <Settings size={13} />
+                  <span>{hasRazorpayKey ? 'Edit Key' : 'Connect Razorpay'}</span>
+                </button>
+              )}
             </div>
 
             <form className="checkout-form" onSubmit={handleCheckoutSubmit}>
@@ -212,18 +223,28 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <div className="checkout-fields">
                   <div className="field-header-row">
                     <span className="section-label">Billing &amp; License Details</span>
-                    <button
-                      type="button"
-                      className="link-btn"
-                      onClick={() => {
-                        setName('Aarav Sharma');
-                        setEmail('aarav@studio.in');
-                        setPhone('9876543210');
-                        setFormError('');
-                      }}
-                    >
-                      Fill demo buyer
-                    </button>
+                    {session ? (
+                      <span className="status-pill">Signed in as {session.name}</span>
+                    ) : (
+                      <div className="checkout-field-links">
+                        <button type="button" className="link-btn" onClick={onOpenAuth}>
+                          Sign in
+                        </button>
+                        <span className="muted">·</span>
+                        <button
+                          type="button"
+                          className="link-btn"
+                          onClick={() => {
+                            setName('Aarav Sharma');
+                            setEmail('aarav@studio.in');
+                            setPhone('9876543210');
+                            setFormError('');
+                          }}
+                        >
+                          Fill demo buyer
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <label className="form-field">
@@ -232,7 +253,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Mukesh Kumar"
+                      placeholder="e.g. Sohail Rahman"
                       required
                     />
                   </label>

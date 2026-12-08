@@ -1164,6 +1164,10 @@ a {
   max-width: 720px;
 }
 
+.modal-panel--auth {
+  max-width: 500px;
+}
+
 .modal-close {
   position: absolute;
   top: 14px;
@@ -2527,6 +2531,169 @@ a {
   100% {
     transform: rotateX(-64deg) rotateY(-22deg) rotateZ(0deg);
   }
+}
+
+/* Auth & Account Controls */
+.btn-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.btn-account:hover,
+.btn-account.is-signed-in {
+  border-color: rgba(99, 102, 241, 0.45);
+  background: rgba(99, 102, 241, 0.12);
+}
+
+.role-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.role-badge--admin {
+  background: rgba(16, 185, 129, 0.18);
+  color: var(--accent-success);
+}
+
+.role-badge--user {
+  background: rgba(99, 102, 241, 0.2);
+  color: #a5b4fc;
+}
+
+[data-theme='light'] .role-badge--user {
+  color: #4f46e5;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 18px;
+}
+
+.auth-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.auth-tab.is-active {
+  background: var(--accent-primary);
+  color: #fff;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.auth-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.auth-profile-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.auth-profile-head h2 {
+  margin: 4px 0 2px;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+}
+
+.auth-profile-head p {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.auth-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: rgba(99, 102, 241, 0.16);
+  color: #818cf8;
+  flex-shrink: 0;
+}
+
+.auth-avatar.is-admin {
+  background: rgba(16, 185, 129, 0.18);
+  color: var(--accent-success);
+}
+
+.auth-quick-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-overview-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.account-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 16px;
+}
+
+.account-strip-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.checkout-field-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-pw-box {
+  margin-top: 18px;
 }
 
 .toast-pill {
