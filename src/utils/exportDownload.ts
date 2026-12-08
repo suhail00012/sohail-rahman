@@ -1,7 +1,7 @@
 import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
 import { formatINR } from '../config/brand';
 import { buildProductModel, disposeObject3D } from '../three/proceduralModels';
-import { Order, PurchasedItem } from '../types/store';
+import { Order, Product, PurchasedItem } from '../types/store';
 
 function triggerBlobDownload(filename: string, content: BlobPart, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
@@ -15,31 +15,64 @@ function triggerBlobDownload(filename: string, content: BlobPart, mimeType: stri
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
+/**
+ * Resolves a product's downloadUrl to a full shareable/clickable URL.
+ * Returns null when the product uses procedural .OBJ export instead of a file/link.
+ */
+export function resolveDownloadLink(product: Product): string | null {
+  const raw = product.downloadUrl?.trim();
+  if (!raw) return null;
+  if (raw.startsWith('data:')) return null;
+  if (typeof window === 'undefined') return raw;
+  try {
+    return new URL(raw, window.location.href).href;
+  } catch {
+    return raw;
+  }
+}
+
+export function isExternalLink(url: string | null): boolean {
+  if (!url) return false;
+  if (typeof window === 'undefined') return /^https?:\/\//i.test(url);
+  try {
+    const parsed = new URL(url, window.location.href);
+    return parsed.origin !== window.location.origin;
+  } catch {
+    return /^https?:\/\//i.test(url);
+  }
+}
+
 export function downloadProduct3DMesh(item: PurchasedItem) {
   const { product } = item;
+  const rawUrl = product.downloadUrl?.trim();
 
-  // If the admin supplied a custom file data URL or direct download link, trigger it
-  if (product.downloadUrl) {
-    if (product.downloadUrl.startsWith('data:')) {
+  if (rawUrl) {
+    if (rawUrl.startsWith('data:')) {
       const a = document.createElement('a');
-      a.href = product.downloadUrl;
+      a.href = rawUrl;
       a.download = product.downloadFileName || `${product.slug}-bundle`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       return;
     }
+
+    const resolved = resolveDownloadLink(product) || rawUrl;
+    if (isExternalLink(resolved)) {
+      window.open(resolved, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
     const a = document.createElement('a');
-    a.href = product.downloadUrl;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
+    a.href = resolved;
+    a.download = product.downloadFileName || `${product.slug}-bundle.zip`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     return;
   }
 
-  // Otherwise export the actual Three.js procedural 3D assembly as a real .obj file
+  // Fallback for custom products with no URL/file: export procedural Three.js .OBJ
   const assembly = buildProductModel(product.modelType, product.colors);
   assembly.group.updateMatrixWorld(true);
   const exporter = new OBJExporter();
@@ -51,6 +84,7 @@ export function downloadProduct3DMesh(item: PurchasedItem) {
 
 export function downloadProductManifest(item: PurchasedItem, order: Order, brandName: string) {
   const { product, license, licenseKey, unitPrice } = item;
+  const resolvedLink = resolveDownloadLink(product);
   const content = [
     '============================================================',
     `  ${brandName.toUpperCase()} — DIGITAL PRODUCT LICENSE & MANIFEST`,
@@ -70,7 +104,7 @@ export function downloadProductManifest(item: PurchasedItem, order: Order, brand
     `License Key    : ${licenseKey}`,
     `Amount Paid    : ${formatINR(unitPrice)}`,
     `Formats        : ${product.formats.join(', ')}`,
-    product.downloadUrl ? `Download Link  : ${product.downloadUrl}` : null,
+    resolvedLink ? `Direct Link    : ${resolvedLink}` : null,
     '------------------------------------------------------------',
     '',
     'INCLUDED HIGHLIGHTS:',
@@ -113,6 +147,7 @@ export function downloadOrderReceiptJson(order: Order, brandName: string) {
       licenseKey: item.licenseKey,
       unitPriceINR: item.unitPrice,
       formats: item.product.formats,
+      downloadLink: resolveDownloadLink(item.product) || undefined,
     })),
   };
 

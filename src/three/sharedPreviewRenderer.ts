@@ -74,7 +74,11 @@ class SharedPreviewManager {
     canvas: HTMLCanvasElement,
     modelType: ModelType,
     colors: ProductColors
-  ) {
+  ): boolean {
+    if (!this.ensureRenderer()) {
+      return false;
+    }
+
     const colorsKey = `${colors.primary}|${colors.secondary}|${colors.accent}`;
     const existing = this.entries.get(id);
 
@@ -91,7 +95,7 @@ class SharedPreviewManager {
       }
       this.renderSingle(existing, (performance.now() - this.startTime) / 1000);
       this.startLoop();
-      return;
+      return true;
     }
 
     const scene = new THREE.Scene();
@@ -123,6 +127,7 @@ class SharedPreviewManager {
     this.entries.set(id, entry);
     this.renderSingle(entry, (performance.now() - this.startTime) / 1000);
     this.startLoop();
+    return true;
   }
 
   public unregister(id: string) {

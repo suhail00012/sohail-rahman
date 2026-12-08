@@ -1,12 +1,9 @@
-import React, { useState } from 'react';
-import { Check, Copy, Download, FileText, PackageCheck, X } from 'lucide-react';
+import React from 'react';
+import { PackageCheck, X } from 'lucide-react';
 import { formatINR } from '../config/brand';
 import { Order } from '../types/store';
-import {
-  downloadOrderReceiptJson,
-  downloadProduct3DMesh,
-  downloadProductManifest,
-} from '../utils/exportDownload';
+import { downloadOrderReceiptJson } from '../utils/exportDownload';
+import { PurchasedItemCard } from './PurchasedItemCard';
 
 interface DownloadsModalProps {
   isOpen: boolean;
@@ -21,19 +18,7 @@ export const DownloadsModal: React.FC<DownloadsModalProps> = ({
   brandName,
   onClose,
 }) => {
-  const [copiedKey, setCopiedKey] = useState('');
-
   if (!isOpen) return null;
-
-  const handleCopy = async (key: string) => {
-    try {
-      await navigator.clipboard.writeText(key);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(''), 1800);
-    } catch {
-      setCopiedKey(key);
-    }
-  };
 
   return (
     <div
@@ -51,7 +36,10 @@ export const DownloadsModal: React.FC<DownloadsModalProps> = ({
         <div className="settings-header">
           <span className="section-kicker">Purchased Library</span>
           <h2>Your Downloads &amp; License Keys</h2>
-          <p>Access every digital product, license certificate, and 3D model you have unlocked.</p>
+          <p>
+            Access every digital product bundle, direct/Drive link, license certificate, and 3D
+            asset you have unlocked.
+          </p>
         </div>
 
         {orders.length === 0 ? (
@@ -89,52 +77,12 @@ export const DownloadsModal: React.FC<DownloadsModalProps> = ({
 
                 <div className="download-cards">
                   {order.items.map((item) => (
-                    <div key={`${order.orderId}-${item.product.id}`} className="download-card">
-                      <div className="download-card-head">
-                        <div>
-                          <strong>{item.product.title}</strong>
-                          <span className="muted">
-                            {item.license.toUpperCase()} · {item.product.version}
-                          </span>
-                        </div>
-                        <div className="license-key-inline">
-                          <code>{item.licenseKey}</code>
-                          <button
-                            type="button"
-                            className="btn-icon-sm"
-                            onClick={() => handleCopy(item.licenseKey)}
-                            aria-label="Copy license key"
-                          >
-                            {copiedKey === item.licenseKey ? (
-                              <Check size={13} />
-                            ) : (
-                              <Copy size={13} />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="download-btn-row">
-                        <button
-                          type="button"
-                          className="btn-primary btn-sm"
-                          onClick={() => downloadProduct3DMesh(item)}
-                        >
-                          <Download size={14} />
-                          <span>
-                            {item.product.downloadUrl ? 'Download File' : 'Download 3D (.OBJ)'}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-secondary btn-sm"
-                          onClick={() => downloadProductManifest(item, order, brandName)}
-                        >
-                          <FileText size={14} />
-                          <span>License (.TXT)</span>
-                        </button>
-                      </div>
-                    </div>
+                    <PurchasedItemCard
+                      key={`${order.orderId}-${item.product.id}`}
+                      item={item}
+                      order={order}
+                      brandName={brandName}
+                    />
                   ))}
                 </div>
               </div>

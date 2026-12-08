@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Cpu, CreditCard, ShieldCheck } from 'lucide-react';
 import { BRAND_CONFIG } from '../config/brand';
 import { StoreSettings } from '../types/store';
+import { useTilt3D } from '../utils/useTilt3D';
 
 interface FeaturesFooterProps {
   settings: StoreSettings;
@@ -32,6 +33,23 @@ const STUDIO_PILLARS = [
   },
 ];
 
+const FeatureTiltCard: React.FC<{
+  icon: React.ComponentType<{ size?: number }>;
+  title: string;
+  desc: string;
+}> = ({ icon: Icon, title, desc }) => {
+  const { ref, tiltProps } = useTilt3D<HTMLDivElement>({ maxDeg: 5 });
+  return (
+    <div ref={ref} className="feature-card tilt-3d-card" {...tiltProps}>
+      <div className="feature-icon">
+        <Icon size={20} />
+      </div>
+      <h3>{title}</h3>
+      <p>{desc}</p>
+    </div>
+  );
+};
+
 export const FeaturesFooter: React.FC<FeaturesFooterProps> = ({
   settings,
   onOpenAdmin,
@@ -47,18 +65,14 @@ export const FeaturesFooter: React.FC<FeaturesFooterProps> = ({
           </div>
 
           <div className="features-grid">
-            {STUDIO_PILLARS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.title} className="feature-card">
-                  <div className="feature-icon">
-                    <Icon size={20} />
-                  </div>
-                  <h3>{item.title}</h3>
-                  <p>{item.desc}</p>
-                </div>
-              );
-            })}
+            {STUDIO_PILLARS.map((item) => (
+              <FeatureTiltCard
+                key={item.title}
+                icon={item.icon}
+                title={item.title}
+                desc={item.desc}
+              />
+            ))}
           </div>
         </div>
       </section>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { Css3DFallback } from '../components/Css3DFallback';
 import { LightingPreset, ModelType, ProductColors, ShadingMode } from '../types/store';
 import {
   applyShadingMode,
@@ -196,15 +197,11 @@ export const ModalInspectorCanvas: React.FC<ModalInspectorCanvasProps> = ({
 
   if (webglUnavailable) {
     return (
-      <div className="webgl-fallback">
-        <div
-          className="webgl-fallback-orb"
-          style={{
-            background: `radial-gradient(circle at 30% 30%, ${colors.accent}, ${colors.primary} 55%, ${colors.secondary})`,
-          }}
-        />
-        <span>3D Studio Preview</span>
-      </div>
+      <Css3DFallback
+        primary={colors.primary}
+        secondary={colors.secondary}
+        label="3D Studio Inspector"
+      />
     );
   }
 

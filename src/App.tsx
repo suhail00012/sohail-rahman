@@ -9,6 +9,7 @@ import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { ProductModal } from './components/ProductModal';
 import { StoreSettingsModal } from './components/StoreSettingsModal';
+import { SpatialBackdropCanvas } from './three/SpatialBackdropCanvas';
 import { DEFAULT_STORE_SETTINGS, getLicensePrice } from './config/brand';
 import { DEFAULT_PRODUCTS } from './data/products';
 import {
@@ -23,6 +24,7 @@ import {
 
 const STORAGE_KEYS = {
   products: 'mks_products_v1',
+  catalogSeededV2: 'mks_catalog_v2_seeded',
   settings: 'mks_settings_v1',
   cart: 'mks_cart_v1',
   orders: 'mks_orders_v1',
@@ -39,13 +41,51 @@ function readStorage<T>(key: string, fallback: T): T {
   }
 }
 
+function loadInitialProducts(): Product[] {
+  const saved = readStorage<Product[] | null>(STORAGE_KEYS.products, null);
+  if (!saved) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.catalogSeededV2, '1');
+    } catch {
+      // ignore
+    }
+    return DEFAULT_PRODUCTS;
+  }
+
+  const defaultById = new Map(DEFAULT_PRODUCTS.map((p) => [p.id, p]));
+  const hydrated = saved.map((item) => {
+    const def = defaultById.get(item.id);
+    if (!def) return item;
+    return {
+      ...item,
+      downloadUrl: item.downloadUrl || def.downloadUrl,
+      downloadFileName: item.downloadFileName || def.downloadFileName,
+    };
+  });
+
+  const seededV2 = localStorage.getItem(STORAGE_KEYS.catalogSeededV2) === '1';
+  if (!seededV2) {
+    const existingIds = new Set(hydrated.map((p) => p.id));
+    for (const def of DEFAULT_PRODUCTS) {
+      if (!existingIds.has(def.id)) {
+        hydrated.push(def);
+      }
+    }
+    try {
+      localStorage.setItem(STORAGE_KEYS.catalogSeededV2, '1');
+    } catch {
+      // ignore
+    }
+  }
+
+  return hydrated;
+}
+
 export function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     readStorage<'dark' | 'light'>(STORAGE_KEYS.theme, 'dark')
   );
-  const [products, setProducts] = useState<Product[]>(() =>
-    readStorage<Product[]>(STORAGE_KEYS.products, DEFAULT_PRODUCTS)
-  );
+  const [products, setProducts] = useState<Product[]>(loadInitialProducts);
   const [settings, setSettings] = useState<StoreSettings>(() =>
     readStorage<StoreSettings>(STORAGE_KEYS.settings, DEFAULT_STORE_SETTINGS)
   );
@@ -178,6 +218,7 @@ export function App() {
 
   return (
     <div id="top" className="app-shell">
+      <SpatialBackdropCanvas theme={theme} />
       <Header
         settings={settings}
         theme={theme}

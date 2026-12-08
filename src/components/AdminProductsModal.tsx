@@ -473,7 +473,7 @@ export const AdminProductsModal: React.FC<AdminProductsModalProps> = ({
             <div className="download-attach-box">
               <label className="form-field">
                 <span>
-                  <LinkIcon size={13} /> Download Link URL (or attach file below)
+                  <LinkIcon size={13} /> Direct Download / Google Drive Link
                 </span>
                 <input
                   type="text"
@@ -481,8 +481,12 @@ export const AdminProductsModal: React.FC<AdminProductsModalProps> = ({
                   onChange={(e) =>
                     setDraft({ ...draft, downloadUrl: e.target.value, downloadFileName: '' })
                   }
-                  placeholder="https://... (leave blank to export procedural 3D .OBJ)"
+                  placeholder="https://drive.google.com/drive/folders/... or ./downloads/my-pack.zip"
                 />
+                <small className="field-hint">
+                  Buyers receive this direct / Google Drive link immediately after payment (or
+                  attach a file / leave blank for auto .OBJ export).
+                </small>
               </label>
 
               <label className="file-upload-btn">

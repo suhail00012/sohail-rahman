@@ -4,6 +4,7 @@ import { BRAND_CONFIG, formatINR } from '../config/brand';
 import { CATEGORY_META } from '../data/products';
 import { HeroCanvas } from '../three/HeroCanvas';
 import { Product, ProductCategory } from '../types/store';
+import { useTilt3D } from '../utils/useTilt3D';
 
 interface HeroSectionProps {
   products: Product[];
@@ -19,6 +20,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onSelectCategory,
 }) => {
   const [activeCategory, setActiveCategory] = useState<ProductCategory>('ui-kits');
+  const { ref: stageRef, tiltProps: stageTilt } = useTilt3D<HTMLDivElement>({ maxDeg: 2.2 });
 
   const activeProduct = useMemo(() => {
     return (
@@ -77,7 +79,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </div>
         </div>
 
-        <div className="hero-stage-card">
+        <div ref={stageRef} className="hero-stage-card tilt-3d-card" {...stageTilt}>
           <div className="hero-stage-topbar">
             <div className="stage-hint">
               <Move3d size={14} />

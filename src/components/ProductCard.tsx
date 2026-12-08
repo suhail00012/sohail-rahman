@@ -4,6 +4,8 @@ import { formatINR } from '../config/brand';
 import { CATEGORY_META } from '../data/products';
 import { sharedPreviewRenderer } from '../three/sharedPreviewRenderer';
 import { Product } from '../types/store';
+import { useTilt3D } from '../utils/useTilt3D';
+import { Css3DFallback } from './Css3DFallback';
 
 interface ProductCardProps {
   product: Product;
@@ -25,12 +27,23 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     y: 0,
   });
   const [isDragging, setIsDragging] = useState(false);
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const { ref: cardRef, tiltProps } = useTilt3D<HTMLElement>({ maxDeg: 5.5 });
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    sharedPreviewRenderer.register(product.id, canvas, product.modelType, product.colors);
+    const ok = sharedPreviewRenderer.register(
+      product.id,
+      canvas,
+      product.modelType,
+      product.colors
+    );
+    if (!ok) {
+      setWebglUnavailable(true);
+      return;
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -70,9 +83,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <article
-      className="product-card"
+      ref={cardRef}
+      className="product-card tilt-3d-card"
+      onPointerMove={tiltProps.onPointerMove}
+      onTouchMove={tiltProps.onTouchMove}
+      onTouchEnd={tiltProps.onTouchEnd}
       onMouseEnter={() => sharedPreviewRenderer.setHovered(product.id, true)}
       onMouseLeave={() => {
+        tiltProps.onPointerLeave();
         sharedPreviewRenderer.setHovered(product.id, false);
         draggingRef.current.active = false;
         setIsDragging(false);
@@ -81,7 +99,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       <div
         className="card-3d-stage"
         style={{
-          background: `radial-gradient(circle at 50% 42%, ${product.colors.primary}22, transparent 72%)`,
+          background: `radial-gradient(circle at 50% 42%, ${product.colors.primary}2b, rgba(7, 10, 20, 0.35) 75%)`,
         }}
       >
         {product.badge && <span className="card-badge">{product.badge}</span>}
@@ -91,15 +109,24 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <span>Drag 3D</span>
         </span>
 
-        <canvas
-          ref={canvasRef}
-          className={`card-canvas ${isDragging ? 'is-dragging' : ''}`}
-          aria-label={`Interactive 3D preview for ${product.title}`}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-        />
+        {webglUnavailable ? (
+          <Css3DFallback
+            compact
+            primary={product.colors.primary}
+            secondary={product.colors.secondary}
+            label={`3D preview for ${product.title}`}
+          />
+        ) : (
+          <canvas
+            ref={canvasRef}
+            className={`card-canvas ${isDragging ? 'is-dragging' : ''}`}
+            aria-label={`Interactive 3D preview for ${product.title}`}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+          />
+        )}
 
         <button
           type="button"

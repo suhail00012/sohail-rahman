@@ -1,12 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
-  Check,
   CheckCircle2,
-  Copy,
   CreditCard,
-  Download,
-  FileText,
   Lock,
   Settings,
   ShieldCheck,
@@ -15,12 +11,9 @@ import {
 } from 'lucide-react';
 import { BRAND_CONFIG, formatINR, getLicensePrice } from '../config/brand';
 import { CartItem, Order, Product, PurchasedItem, StoreSettings } from '../types/store';
-import {
-  downloadOrderReceiptJson,
-  downloadProduct3DMesh,
-  downloadProductManifest,
-} from '../utils/exportDownload';
+import { downloadOrderReceiptJson } from '../utils/exportDownload';
 import { openRazorpayCheckout } from '../utils/razorpay';
+import { PurchasedItemCard } from './PurchasedItemCard';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -55,14 +48,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [formError, setFormError] = useState('');
   const [processing, setProcessing] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
-  const [copiedKey, setCopiedKey] = useState('');
 
   useEffect(() => {
     if (!isOpen) {
       setCompletedOrder(null);
       setFormError('');
       setProcessing(false);
-      setCopiedKey('');
     }
   }, [isOpen]);
 
@@ -177,16 +168,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     if (!result.launched) {
       setProcessing(false);
       setFormError(result.error || 'Razorpay could not be opened. Try Demo Test Payment below.');
-    }
-  };
-
-  const handleCopyKey = async (key: string) => {
-    try {
-      await navigator.clipboard.writeText(key);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(''), 1800);
-    } catch {
-      setCopiedKey(key);
     }
   };
 
@@ -361,7 +342,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <span className="section-kicker">Order Confirmed • {completedOrder.orderId}</span>
                 <h2>Your Digital Assets Are Ready!</h2>
                 <p>
-                  Receipt &amp; license keys issued to <strong>{completedOrder.customerEmail}</strong> (
+                  Receipt &amp; instant download links issued to{' '}
+                  <strong>{completedOrder.customerEmail}</strong> (
                   {completedOrder.paymentMethod === 'razorpay'
                     ? `Razorpay ID: ${completedOrder.razorpayPaymentId}`
                     : 'Demo Test Payment'}
@@ -372,56 +354,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
             <div className="download-cards">
               {completedOrder.items.map((item) => (
-                <div key={item.product.id} className="download-card">
-                  <div className="download-card-head">
-                    <div>
-                      <strong>{item.product.title}</strong>
-                      <span className="muted">
-                        {item.license.toUpperCase()} LICENSE • {item.product.version} •{' '}
-                        {item.product.fileSize}
-                      </span>
-                    </div>
-                    <span className="download-price">{formatINR(item.unitPrice)}</span>
-                  </div>
-
-                  <div className="license-key-bar">
-                    <code>{item.licenseKey}</code>
-                    <button
-                      type="button"
-                      className="btn-chip"
-                      onClick={() => handleCopyKey(item.licenseKey)}
-                    >
-                      {copiedKey === item.licenseKey ? <Check size={13} /> : <Copy size={13} />}
-                      <span>{copiedKey === item.licenseKey ? 'Copied' : 'Copy Key'}</span>
-                    </button>
-                  </div>
-
-                  <div className="download-btn-row">
-                    <button
-                      type="button"
-                      className="btn-primary btn-sm"
-                      onClick={() => downloadProduct3DMesh(item)}
-                    >
-                      <Download size={15} />
-                      <span>
-                        {item.product.downloadUrl
-                          ? 'Download Product File'
-                          : 'Download 3D Asset (.OBJ)'}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn-secondary btn-sm"
-                      onClick={() =>
-                        downloadProductManifest(item, completedOrder, settings.brandName)
-                      }
-                    >
-                      <FileText size={15} />
-                      <span>Download License (.TXT)</span>
-                    </button>
-                  </div>
-                </div>
+                <PurchasedItemCard
+                  key={item.product.id}
+                  item={item}
+                  order={completedOrder}
+                  brandName={settings.brandName}
+                />
               ))}
             </div>
 
