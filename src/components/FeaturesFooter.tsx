@@ -1,0 +1,95 @@
+import React from 'react';
+import { Box, Cpu, CreditCard, ShieldCheck } from 'lucide-react';
+import { BRAND_CONFIG } from '../config/brand';
+import { StoreSettings } from '../types/store';
+
+interface FeaturesFooterProps {
+  settings: StoreSettings;
+  onOpenAdmin: () => void;
+  onOpenSettings: () => void;
+}
+
+const STUDIO_PILLARS = [
+  {
+    icon: Box,
+    title: 'Real-Time 3D Inspection',
+    desc: 'Every digital asset includes interactive WebGL previews with shading, lighting, and orbit controls before purchase.',
+  },
+  {
+    icon: CreditCard,
+    title: 'Razorpay & INR Ready',
+    desc: 'Accept UPI, Cards, and NetBanking in ₹ via Razorpay Checkout, or run instant test checkouts out of the box.',
+  },
+  {
+    icon: Cpu,
+    title: 'Production-Grade Code & Files',
+    desc: 'Clean TypeScript, tokenized Figma systems, optimized GLB/OBJ meshes, and zero-bloat Vite templates.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Instant License & Delivery',
+    desc: 'Automated license keys, downloadable certificates, and persistent library access across sessions.',
+  },
+];
+
+export const FeaturesFooter: React.FC<FeaturesFooterProps> = ({
+  settings,
+  onOpenAdmin,
+  onOpenSettings,
+}) => {
+  return (
+    <>
+      <section id="features" className="features-section">
+        <div className="container">
+          <div className="section-header-center">
+            <span className="section-kicker">Studio Craft</span>
+            <h2 className="section-title">Built for Speed, Depth &amp; Ownership</h2>
+          </div>
+
+          <div className="features-grid">
+            {STUDIO_PILLARS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.title} className="feature-card">
+                  <div className="feature-icon">
+                    <Icon size={20} />
+                  </div>
+                  <h3>{item.title}</h3>
+                  <p>{item.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <footer className="site-footer">
+        <div className="container footer-inner">
+          <div className="footer-brand">
+            <strong>{settings.brandName}</strong>
+            <p>{BRAND_CONFIG.footerTagline}</p>
+            <span className="footer-email">{settings.supportEmail}</span>
+          </div>
+
+          <div className="footer-links">
+            <a href="#showcase">3D Showcase</a>
+            <a href="#catalog">Catalog</a>
+            <button type="button" onClick={onOpenAdmin}>
+              Manage Products
+            </button>
+            <button type="button" onClick={onOpenSettings}>
+              Razorpay &amp; Brand Settings
+            </button>
+          </div>
+        </div>
+
+        <div className="container footer-bottom">
+          <span>
+            © {new Date().getFullYear()} {settings.brandName}. All digital rights reserved.
+          </span>
+          <span>Promo codes: STUDIO20 (20% off) · MUKESH15 (15% off)</span>
+        </div>
+      </footer>
+    </>
+  );
+};
