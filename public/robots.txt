@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://suhail00012.github.io/sohail-rahman/sitemap.xml
